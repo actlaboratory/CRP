@@ -353,6 +353,8 @@ class KeymapHandlerBase():
 			 errorCodes.OKが返された場合であっても、キーの重複などで追加できなかったものがあった可能性があり、これについては、その情報がself.errorsに格納されるので呼出元で検証する必要がある。
 			sectionsにlistまたはsetを指定すると、読み込むセクションを指定したもののみに制限できる。大文字で指定する。
 			sectionsを指定しない場合、セクション名にHOTKEYが含まれるものはスキップされる
+			ファイルに項目そのものがないコマンドには、defaultKeymapの既定のキーを追加する。
+			追加した場合は、そのファイルに保存する（_addMissingDefaultsを参照）。
 		"""
 		self.log.debug("read file %s sections=%s" % (filename,str(sections)))
 		if not os.path.exists(filename):
@@ -375,7 +377,110 @@ class KeymapHandlerBase():
 			for elem in newKeys.items(identifier):
 				if elem[1]!="":				#空白のものは無視する
 					self.add(identifier,elem[0],elem[1])
+
+		#以前のバージョンで作られたファイルには、後から追加したコマンドの項目がないため、既定のキーを補う
+		self._addMissingDefaults(filename,newKeys,sections)
 		return errorCodes.OK
+
+	def _addMissingDefaults(self,filename,fileKeys,sections=None):
+		"""
+			addFileで読み込んだファイルに項目そのものがないコマンドに、defaultKeymapの既定のキーを追加する。
+			新しいバージョンで追加したコマンドに、既存のキーマップのファイルでも既定のキーを割り当てるために使う。
+			追加した場合は、追加した項目だけをfilenameに書き足す。
+			SaveFileで書き直すと、読み込めなかったキーの値が変わるなど、ユーザーの設定が書き換わるため使わない。
+			・値が空の項目は、ユーザーが割り当てを外したものなので追加しない。
+			・既定のキーがほかのコマンドで使われている場合は、ユーザーの設定を優先してそのキーを追加しない。
+			  起動のたびにエラーを表示しないよう、ログに記録するだけにする。
+			・グローバルホットキーはWindows全体でキーを横取りするため、ホットキーとそれ以外のキーの間でも
+			  重なっていれば追加しない。
+			・重なっていてキーを1つも追加しなかったコマンドは、値が空の項目としてfilenameに書き足す。
+			  書き足さないと起動のたびに追加するかどうかを判定し直し、重なっていたキーをユーザーが空けたときに、
+			  思わぬタイミングでキーが割り当てられてしまう。判定はバージョンアップした後の最初の1回だけにする。
+			fileKeysはaddFileで読み込んだConfigParser。sectionsの扱いはaddFileと同じ。
+			ファイルに書き足したものがあればTrueを返す。
+		"""
+		#セクション名と項目名は大文字・小文字を区別しないので大文字に統一して比べる
+		existing={}
+		for identifier in fileKeys.sections():
+			existing.setdefault(identifier.upper(),set()).update(k.upper() for k in fileKeys.options(identifier))
+
+		defaults=configparser.ConfigParser()
+		defaults.read_dict(defaultKeymap.defaultKeymap)
+		added=[]					#追加した(identifier,ref)
+		skipped=[]					#重なっていてキーを1つも追加しなかった(identifier,ref)
+		for identifier in defaults.sections():
+			if (sections and (identifier.upper() not in sections)) or ((not sections) and "HOTKEY" in identifier):
+				continue
+			for ref,key in defaults.items(identifier):
+				if key=="" or ref.upper() in existing.get(identifier.upper(),set()):
+					continue
+				isSkipped=False
+				for e in key.split("/"):
+					entry=self.makeEntry(ref.upper(),e,self.filter,self.log)
+					if entry==False:
+						continue
+					if entry in self.entries.get(identifier.upper(),[]) or entry in self._getOtherKindEntries(fileKeys,identifier):
+						self.log.info("Skip default key %s=%s in %s because the key is already used" % (ref,e,identifier))
+						isSkipped=True
+						continue
+					self.log.info("Add default key %s=%s in %s" % (ref,e,identifier))
+					self.add(identifier,ref,e)
+					if (identifier,ref) not in added:
+						added.append((identifier,ref))
+				if isSkipped and (identifier,ref) not in added:
+					skipped.append((identifier,ref))
+		if not added and not skipped:
+			return False
+
+		#追加した項目と、追加しなかった項目（値は空）だけを、読み込んだ内容に書き足して保存する
+		for identifier,ref in added:
+			section=self._findSection(fileKeys,identifier)
+			fileKeys[section][ref]=self.map[identifier.upper()][ref.upper()]
+		for identifier,ref in skipped:
+			section=self._findSection(fileKeys,identifier)
+			fileKeys[section][ref]=""
+		try:
+			with open(filename,"w",encoding="UTF-8") as f:
+				fileKeys.write(f)
+		except Exception as e:
+			self.log.warning("keymap save (fn=%s) failed. %s" % (filename,str(e)))
+		return True
+
+	def _getOtherKindEntries(self,fileKeys,identifier):
+		"""
+			fileKeysに書かれたキーのうち、identifierと種類の違うセクションのキーのAcceleratorEntryのリストを返す。
+			identifierがホットキーのセクションならホットキー以外のセクションのキーを、
+			そうでなければホットキーのセクションのキーを返す。
+			このインスタンスは片方の種類のセクションしか読み込まないため、もう片方はファイルから調べる。
+		"""
+		isHotkey="HOTKEY" in identifier.upper()
+		ret=[]
+		for section in fileKeys.sections():
+			if ("HOTKEY" in section.upper())==isHotkey:
+				continue
+			for ref,key in fileKeys.items(section):
+				for e in key.split("/"):
+					if e=="":
+						continue
+					entry=self.makeEntry(ref.upper(),e,self.filter,self.log)
+					if entry:
+						ret.append(entry)
+		return ret
+
+	def _findSection(self,parser,identifier):
+		"""
+			parserから、identifierと大文字・小文字を区別せずに一致するセクション名を返す。
+			[mainView]と[MAINVIEW]のように複数ある場合は、大文字のものを優先する。
+			見つからない場合は、大文字の名前でセクションを作る。
+		"""
+		upper=identifier.upper()
+		if parser.has_section(upper):
+			return upper
+		for section in parser.sections():
+			if section.upper()==upper:
+				return section
+		parser.add_section(upper)
+		return upper
 
 	def SaveFile(self,fileName):
 		"""
@@ -384,13 +489,18 @@ class KeymapHandlerBase():
 		"""
 		c=configparser.ConfigParser()
 		try:
-			別セクションがあればそれを残せるので一応読み込んでおく
-			c.read(fileName)
+			#別セクションがあればそれを残せるので一応読み込んでおく
+			#（以前は先頭の#が抜けていてNameErrorになり、読み込まれていなかった。
+			#ファイルがないときにしか呼ばれていなかったため表に出なかったが、既存のファイルに保存すると
+			#HOTKEYのセクションや、割り当てを外した空の値の行が消えてしまう）
+			c.read(fileName, encoding="UTF-8")
 		except:
 			#ファイル不存在等だが問題なし
 			pass
 		for section in self.entries.keys():
-			c.add_section(section)
+			#読み込んだファイルに同じセクションがある場合は、そのセクションの値を上書きする
+			if not c.has_section(section):
+				c.add_section(section)
 			for entry in self.entries[section]:
 				c[section][entry.refName]=self.map[section][entry.refName]
 		try:
