@@ -436,6 +436,23 @@ winpaths・pillow・charset-normalizerの削除）の後、ビルドしたexeで
   ・4で確認のメッセージは表示されず、「コピーしました。」と表示されて、ユーザー名とトークンを含まない再生URLが貼り付けられる。
 結果：
 
+8-6. 以前のバージョンのkeymap.ini
+手順：
+  1. アプリを終了し、keymap.iniをバックアップする。
+  2. keymap.iniの［MAINVIEW］からplay_alternative_streamの行を削除し、［HOTKEY］にplay_stop = ctrl+alt+sを書いて起動する。
+  3. アプリを終了し、play_alternative_stream = （値は空）と書いて起動する。
+  4. アプリを終了し、play_alternative_streamの行を削除して、play_mute = ctrl+shift+aにして起動する。
+  5. アプリを終了し、play_muteをctrl+mに戻して起動する。
+  6. アプリを終了し、play_alternative_streamの行を削除して、［HOTKEY］にplay_mute = ctrl+shift+aを書いて起動する。
+期待結果：
+  ・2で［再生］→［代替ストリームで再生］にCtrl+Shift+Aが表示される。keymap.iniにplay_alternative_stream = ctrl+shift+aが追加され、［HOTKEY］の行は残っている。crp.logに「Add default key」が記録される。
+  ・3で［代替ストリームで再生］にキーが割り当てられず、keymap.iniの空の値の行もそのまま残る。
+  ・4でエラーのダイアログは表示されず、Ctrl+Shift+Aでミュートになる。［代替ストリームで再生］にはキーが割り当てられず、keymap.iniにplay_alternative_stream = （値は空）が追加される。crp.logに「Skip default key」が記録される。
+  ・5でも［代替ストリームで再生］にはキーが割り当てられない（重なっていたキーが空いても、自動では割り当てない）。
+  ・6で［代替ストリームで再生］にはキーが割り当てられず、keymap.iniにplay_alternative_stream = （値は空）が追加される。
+  ・（確認後、keymap.iniをバックアップから戻す）
+結果：
+
 
 ========================================
 9. アップデート
