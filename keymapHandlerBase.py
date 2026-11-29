@@ -393,8 +393,11 @@ class KeymapHandlerBase():
 			  起動のたびにエラーを表示しないよう、ログに記録するだけにする。
 			・グローバルホットキーはWindows全体でキーを横取りするため、ホットキーとそれ以外のキーの間でも
 			  重なっていれば追加しない。
+			・重なっていてキーを1つも追加しなかったコマンドは、値が空の項目としてfilenameに書き足す。
+			  書き足さないと起動のたびに追加するかどうかを判定し直し、重なっていたキーをユーザーが空けたときに、
+			  思わぬタイミングでキーが割り当てられてしまう。判定はバージョンアップした後の最初の1回だけにする。
 			fileKeysはaddFileで読み込んだConfigParser。sectionsの扱いはaddFileと同じ。
-			追加したものがあればTrueを返す。
+			ファイルに書き足したものがあればTrueを返す。
 		"""
 		#セクション名と項目名は大文字・小文字を区別しないので大文字に統一して比べる
 		existing={}
@@ -404,30 +407,38 @@ class KeymapHandlerBase():
 		defaults=configparser.ConfigParser()
 		defaults.read_dict(defaultKeymap.defaultKeymap)
 		added=[]					#追加した(identifier,ref)
+		skipped=[]					#重なっていてキーを1つも追加しなかった(identifier,ref)
 		for identifier in defaults.sections():
 			if (sections and (identifier.upper() not in sections)) or ((not sections) and "HOTKEY" in identifier):
 				continue
 			for ref,key in defaults.items(identifier):
 				if key=="" or ref.upper() in existing.get(identifier.upper(),set()):
 					continue
+				isSkipped=False
 				for e in key.split("/"):
 					entry=self.makeEntry(ref.upper(),e,self.filter,self.log)
 					if entry==False:
 						continue
 					if entry in self.entries.get(identifier.upper(),[]) or entry in self._getOtherKindEntries(fileKeys,identifier):
 						self.log.info("Skip default key %s=%s in %s because the key is already used" % (ref,e,identifier))
+						isSkipped=True
 						continue
 					self.log.info("Add default key %s=%s in %s" % (ref,e,identifier))
 					self.add(identifier,ref,e)
 					if (identifier,ref) not in added:
 						added.append((identifier,ref))
-		if not added:
+				if isSkipped and (identifier,ref) not in added:
+					skipped.append((identifier,ref))
+		if not added and not skipped:
 			return False
 
-		#追加した項目だけを、読み込んだ内容に書き足して保存する
+		#追加した項目と、追加しなかった項目（値は空）だけを、読み込んだ内容に書き足して保存する
 		for identifier,ref in added:
 			section=self._findSection(fileKeys,identifier)
 			fileKeys[section][ref]=self.map[identifier.upper()][ref.upper()]
+		for identifier,ref in skipped:
+			section=self._findSection(fileKeys,identifier)
+			fileKeys[section][ref]=""
 		try:
 			with open(filename,"w",encoding="UTF-8") as f:
 				fileKeys.write(f)
