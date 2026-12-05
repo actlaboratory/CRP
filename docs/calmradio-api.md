@@ -17,8 +17,9 @@ CRPが使っているCalm RadioのAPIについて、仕様、CRPでの使い方�
 | 2022年3月14日 | v2のURL（`v2/metadata.json`、`v2/channels.json`）の存在に気付き、メモとして[Issue #1](https://github.com/actlaboratory/CRP/issues/1)を作成 |
 | 2022年4月29日 | Version 1.0.0をリリース。v1を使用。マニュアルには、公式アプリはv2を使っていることと、CRPのv2への対応は技術的な理由で極めて困難であることを記載していた |
 | 2026年10月10日 | チャンネル一覧が公式UIと違う原因を調査。v1は2018年以降更新されておらず、公式Webプレイヤーはv2を使っていることを確認した（調査結果は[Issue #1のコメント](https://github.com/actlaboratory/CRP/issues/1#issuecomment-6092041218)） |
-| 2026年10月10日～12日 | v2に対応（[PR #3](https://github.com/actlaboratory/CRP/pull/3)、Version 1.1.0で公開予定）。変更したのはチャンネル一覧の取得だけで、ログイン（`get_token`）とストリームのURLの形式はv1のときのまま使えた |
+| 2026年10月10日～12日 | v2に対応（[PR #3](https://github.com/actlaboratory/CRP/pull/3)）。変更したのはチャンネル一覧の取得だけで、ログイン（`get_token`）とストリームのURLの形式はv1のときのまま使えた |
 | 2026年10月18日 | 公式Webサイトのログインと認証の方法を調査。`get_token`のトークンがv2のAPIでも使えることを確認した（「ログインと認証」の節） |
+| 2026年10月18日 | Version 1.1.0をリリース。v2に対応した |
 | 2026年11月26日 | 代替ストリームを調査し、CRPで切り替えられるようにした（「代替ストリーム」の節） |
 
 ## 現在使っているAPI（v2）
