@@ -93,7 +93,7 @@ msgstr "&Mute"
 
 #: menuItemsDic.py:20
 msgid "代替ストリームで再生(&A)"
-msgstr "Play alternative stream(&A)"
+msgstr "Play &Alternative Stream"
 
 #: menuItemsDic.py:21
 msgid "再生URLのコピー(&U)"
@@ -525,7 +525,7 @@ msgstr "Un&mute"
 
 #: views\main.py:431 views\main.py:433
 msgid "代替ストリームで再生"
-msgstr "Play alternative stream"
+msgstr "Play Alternative Stream"
 
 #: views\main.py:431
 msgid "代替ストリームは、プレミアムアカウントでのみご利用いただけます。"
