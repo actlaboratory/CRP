@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CRP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-26 20:25+0900\n"
+"POT-Creation-Date: 2026-12-27 09:38+0900\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -33,37 +33,37 @@ msgid ""
 "の変更をお試しください。"
 msgstr ""
 
-#: keymapHandlerBase.py:696 keymapHandlerBase.py:726
+#: keymapHandlerBase.py:806 keymapHandlerBase.py:836
 #, python-format
 msgid "%s は存在しないキーです。"
 msgstr ""
 
-#: keymapHandlerBase.py:767
+#: keymapHandlerBase.py:877
 #, python-format
 msgid "%s は使用できないキーです。"
 msgstr ""
 
-#: keymapHandlerBase.py:776
+#: keymapHandlerBase.py:886
 msgid "修飾キーのみのパターンは設定できません。"
 msgstr ""
 
-#: keymapHandlerBase.py:778
+#: keymapHandlerBase.py:888
 msgid "このキーは修飾キーと合わせて指定する必要があります。"
 msgstr ""
 
-#: keymapHandlerBase.py:783
+#: keymapHandlerBase.py:893
 msgid "修飾キーでないキーを複数指定することはできません。"
 msgstr ""
 
-#: keymapHandlerBase.py:786 keymapHandlerBase.py:794
+#: keymapHandlerBase.py:896 keymapHandlerBase.py:904
 msgid "このキーは、SHIFTキー以外の修飾キーと合わせて指定する必要があります。"
 msgstr ""
 
-#: keymapHandlerBase.py:789
+#: keymapHandlerBase.py:899
 msgid "修飾キーのみの組み合わせは指定できません。"
 msgstr ""
 
-#: keymapHandlerBase.py:798
+#: keymapHandlerBase.py:908
 msgid "この組み合わせは別の用途で予約されているため、利用できません。"
 msgstr ""
 
@@ -258,7 +258,7 @@ msgstr ""
 msgid "ショートカット5"
 msgstr ""
 
-#: views\globalKeyConfig.py:75 views\settingsDialog.py:56
+#: views\globalKeyConfig.py:75 views\settingsDialog.py:61
 msgid "設定"
 msgstr ""
 
@@ -319,7 +319,7 @@ msgid "ＯＫ"
 msgstr ""
 
 #: views\KeyValueSettingDialogBase.py:85 views\KeyValueSettingDialogBase.py:279
-#: views\settingsDialog.py:103 views\SimpleInputDialog.py:56
+#: views\settingsDialog.py:107 views\SimpleInputDialog.py:56
 #: views\updateDialog.py:45
 msgid "キャンセル"
 msgstr ""
@@ -529,75 +529,87 @@ msgstr ""
 msgid "折り返さない"
 msgstr ""
 
-#: views\settingsDialog.py:67
+#: views\settingsDialog.py:50
+msgid "名前順"
+msgstr ""
+
+#: views\settingsDialog.py:51
+msgid "英語名のアルファベット順"
+msgstr ""
+
+#: views\settingsDialog.py:52
+msgid "Calm Radio公式サイトと同じ順"
+msgstr ""
+
+#: views\settingsDialog.py:72
 msgid "カテゴリ選択"
 msgstr ""
 
-#: views\settingsDialog.py:70
+#: views\settingsDialog.py:75
 msgid "一般"
 msgstr ""
 
-#: views\settingsDialog.py:71
+#: views\settingsDialog.py:76
 msgid "ログ記録レベル(&L)"
 msgstr ""
 
-#: views\settingsDialog.py:74
+#: views\settingsDialog.py:79
 msgid "表示/言語"
 msgstr ""
 
-#: views\settingsDialog.py:75
+#: views\settingsDialog.py:80
 msgid "言語(&L)"
 msgstr ""
 
-#: views\settingsDialog.py:76
+#: views\settingsDialog.py:81
 msgid "画面表示モード(&D)"
 msgstr ""
 
-#: views\settingsDialog.py:77
+#: views\settingsDialog.py:82
 msgid "テキストの折り返し(&W)"
 msgstr ""
 
-#: views\settingsDialog.py:80
+#: views\settingsDialog.py:85
 msgid "Calm Radio"
 msgstr ""
 
-#: views\settingsDialog.py:81
+#: views\settingsDialog.py:86
 msgid "ユーザ名(&U)"
 msgstr ""
 
-#: views\settingsDialog.py:83
+#: views\settingsDialog.py:88
 msgid "パスワード(&P)"
 msgstr ""
 
-#: views\settingsDialog.py:85
+#: views\settingsDialog.py:90
 msgid "再生音質(&Q)"
 msgstr ""
 
-#: views\settingsDialog.py:87
-msgid "チャンネル一覧をアルファベット順で表示(&S)"
-msgstr ""
-
-#: views\settingsDialog.py:89
-msgid "チャンネル情報を英語で表示(&E)"
+#: views\settingsDialog.py:91
+msgid "チャンネル一覧の並び順(&S)"
 msgstr ""
 
 #: views\settingsDialog.py:93
+msgid "チャンネル情報を英語で表示(&E)"
+msgstr ""
+
+#: views\settingsDialog.py:97
 msgid "ネットワーク"
 msgstr ""
 
-#: views\settingsDialog.py:94
+#: views\settingsDialog.py:98
 msgid "起動時に更新を確認(&U)"
 msgstr ""
 
-#: views\settingsDialog.py:95
+#: views\settingsDialog.py:99
 msgid "プロキシサーバーの情報を手動で設定する(&M)"
 msgstr ""
 
-#: views\settingsDialog.py:96
+#: views\settingsDialog.py:100
 msgid "サーバーURL"
 msgstr ""
 
-#: views\settingsDialog.py:98
+#: views\settingsDialog.py:102
 msgid "ポート番号"
 msgstr ""
 

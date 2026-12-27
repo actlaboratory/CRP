@@ -3,6 +3,7 @@
 
 import os
 import AppBase
+import constants
 import update
 import globalVars
 import proxyUtil
@@ -17,6 +18,7 @@ class Main(AppBase.MainBase):
 
 	def initialize(self):
 		self.setGlobalVars()
+		self.migrateChannelOrder()
 		# プロキシの設定を適用
 		self.proxyEnviron = proxyUtil.virtualProxyEnviron()
 		self.setProxyEnviron()
@@ -31,6 +33,15 @@ class Main(AppBase.MainBase):
 		self.hMainView.refreshChannels()
 		self.hMainView.Show()
 		return True
+
+	def migrateChannelOrder(self):
+		"""チャンネル一覧の並び順が未設定なら、Version 1.1.0までの設定（view.sort）から決める"""
+		if self.config["view"]["channel_order"] == "":
+			if self.config.getboolean("view", "sort", True):
+				self.config["view"]["channel_order"] = constants.CHANNEL_ORDER_NAME
+			else:
+				self.config["view"]["channel_order"] = constants.CHANNEL_ORDER_SITE
+		self.config.remove_option("view", "sort")
 
 	def setProxyEnviron(self):
 		if self.config.getboolean("proxy", "usemanualsetting", False) == True:

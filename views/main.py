@@ -102,17 +102,22 @@ class MainView(BaseView):
 		button.SetLabel(label)
 		button.setToolTip()
 
-	def refreshChannels(self):
-		d = refresh.Dialog()
-		d.Initialize()
-		d.Show(False)
-		result = self.app.calmradio.getAllChannels()
+	def refreshChannels(self, reload=True):
+		"""チャンネル一覧を表示し直す。reloadがFalseの場合は、取得済みのデータがあれば通信せずに使う"""
+		d = None
+		if reload or self.app.calmradio.needsFetch():
+			d = refresh.Dialog()
+			d.Initialize()
+			d.Show(False)
+		result = self.app.calmradio.getAllChannels(reload)
+		if d:
+			d.Destroy()
 		if result == errorCodes.CONNECTION_ERROR:
 			# 取得に失敗した場合は、それまでの一覧を残しておく
-			d.Destroy()
 			errorDialog(_("チャンネル一覧の取得に失敗しました。\nインターネット接続をご確認の上、しばらくたってから再度お試しください。\nこの問題が繰り返し発生する場合は、開発者までご連絡ください。"))
 			return
 		self.channels = result
+		selectedPath = self._getSelectedPath()
 		self.tree.DeleteAllItems()
 		root = self.tree.AddRoot(_("チャンネル"), data=None)
 		for genre, categories in self.channels.items():
@@ -122,8 +127,32 @@ class MainView(BaseView):
 				for channel in channels:
 					self.tree.AppendItem(categoryItem, channel.getName(), data=channel)
 		self.tree.Expand(root)
-		d.Destroy()
-		self.tree.SelectItem(root)
+		self._selectPath(root, selectedPath)
+
+	def _getSelectedPath(self):
+		"""ツリーで選択中の項目までの、ジャンル、カテゴリー、チャンネルのIDのリストを返す"""
+		path = []
+		item = self.tree.GetFocusedItem()
+		while item.IsOk():
+			data = self.tree.GetItemData(item)
+			if data is None:  # ルート
+				break
+			path.insert(0, data.getId())
+			item = self.tree.GetItemParent(item)
+		return path
+
+	def _selectPath(self, root, path):
+		"""_getSelectedPathで得た項目を選択する。なくなっている場合は、残っている最も近い親を選択する"""
+		target = root
+		for id in path:
+			item, cookie = self.tree.GetFirstChild(target)
+			while item.IsOk() and self.tree.GetItemData(item).getId() != id:
+				item, cookie = self.tree.GetNextChild(target, cookie)
+			if not item.IsOk():
+				break
+			target = item
+		self.tree.SelectItem(target)
+		self.tree.EnsureVisible(target)
 
 	def getSelectedChannel(self):
 		"""ツリーで選択中のチャンネルを返す。チャンネル以外を選択中、またはツリーが空の場合はNone"""
@@ -269,9 +298,12 @@ class Events(BaseEvents):
 			dialog(_("再生URLのコピー"), _("コピーしました。"))
 
 		if selected == menuItemsStore.getRef("OPTION_OPTION"):
+			before = self._getChannelViewSettings()
 			d = settingsDialog.Dialog()
 			d.Initialize()
 			d.Show()
+			if self._getChannelViewSettings() != before:
+				self.parent.refreshChannels(False)
 
 		if selected == menuItemsStore.getRef("OPTION_KEY_CONFIG"):
 			if self.setKeymap(self.parent.identifier, _("ショートカットキーの設定"), filter=keymap.KeyFilter().SetDefault(False, False)):
@@ -309,6 +341,11 @@ class Events(BaseEvents):
 				globalVars.app.player.setDevice("")
 			else:
 				globalVars.app.player.setDevice(name)
+
+	def _getChannelViewSettings(self):
+		"""変更したときに、チャンネル一覧を表示し直す必要がある設定の値を返す"""
+		config = self.parent.app.config
+		return (config["view"]["channel_order"], config.getboolean("view", "channel_info_in_english", False))
 
 	def OnMenuOpen(self, event):
 		menu = event.GetMenu()

@@ -14,7 +14,7 @@ class DefaultSettings:
 			"log_level": "0",
 		}
 		config["view"]={
-			"sort": True,
+			"channel_order": "",  # 空の場合は、起動時にapp.Main.migrateChannelOrderで決める
 			"channel_info_in_english": False,
 			"font": "bold 'ＭＳ ゴシック' 22 windows-932",
 			"colorMode":"normal",

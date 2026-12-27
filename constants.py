@@ -49,6 +49,15 @@ UPDATER_VERSION = "1.0.0"
 UPDATER_WAKE_WORD = "hello"
 
 # calm radio
+# チャンネル一覧の並び順
+CHANNEL_ORDER_NAME = "name"  # 表示中の名前の順
+CHANNEL_ORDER_ENGLISH = "english"  # 英語名のアルファベット順
+CHANNEL_ORDER_SITE = "site"  # 公式サイトと同じ順（APIから取得した順）
+AVAILABLE_CHANNEL_ORDER = [
+    CHANNEL_ORDER_NAME,
+    CHANNEL_ORDER_ENGLISH,
+    CHANNEL_ORDER_SITE,
+]
 AVAILABLE_BITRATE = [
     "64",
     "192",
