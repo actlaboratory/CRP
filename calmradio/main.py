@@ -17,6 +17,10 @@ class Calmradio:
         self._user = ""
         self._isActive = False
         self._token = ""
+        # アプリの言語の変更は再起動後に有効になるため、起動時の値を使い続ける。"ja-JP" -> "ja"
+        self._appLocale = self.config.getstring("general", "language", "ja-JP").split("-")[0]
+        # 取得済みのデータ。{言語: (metadata, channels)}
+        self._data = {}
 
     def auth(self):
         self.log.debug("Authorization started.")
@@ -56,39 +60,77 @@ class Calmradio:
         # 機械翻訳が不正確なことがあるため、アプリの言語に関係なく英語で表示できるようにしている
         if self.config.getboolean("view", "channel_info_in_english", False):
             return "en"
-        # "ja-JP" -> "ja"
-        return self.config.getstring("general", "language", "ja-JP").split("-")[0]
+        return self._appLocale
 
-    def getAllChannels(self):
-        """ジャンル、カテゴリー、チャンネルの一覧を取得する
+    def _getOrder(self):
+        return self.config.getstring("view", "channel_order", constants.CHANNEL_ORDER_NAME, constants.AVAILABLE_CHANNEL_ORDER)
+
+    def _getData(self, locale):
+        """指定した言語のメタデータとチャンネル一覧を返す。未取得の場合だけAPIから取得する
 
         Returns:
-            dict: {Genre: {Category: [Channel, ...]}}。接続エラー時はerrorCodes.CONNECTION_ERROR
+            tuple: (metadata, channels)。接続エラー時はerrorCodes.CONNECTION_ERROR
         """
-        locale = self._getLocale()
+        if locale not in self._data:
+            data = self._fetchData(locale)
+            if data == errorCodes.CONNECTION_ERROR:
+                return errorCodes.CONNECTION_ERROR
+            self._data[locale] = data
+        return self._data[locale]
+
+    def _fetchData(self, locale):
         metadata = self.api.getMetadata(locale)
         if metadata == errorCodes.CONNECTION_ERROR:
             return errorCodes.CONNECTION_ERROR
         channels = self.api.getChannels(locale)
         if channels == errorCodes.CONNECTION_ERROR:
             return errorCodes.CONNECTION_ERROR
-        order = self.config.getstring("view", "channel_order", constants.CHANNEL_ORDER_NAME, constants.AVAILABLE_CHANNEL_ORDER)
+        return metadata, channels
+
+    def needsFetch(self):
+        """現在の設定で一覧を組み立てるために、APIからの取得が必要ならTrueを返す"""
+        locales = {self._getLocale()}
+        if self._getOrder() == constants.CHANNEL_ORDER_ENGLISH:
+            locales.add("en")
+        return not locales <= self._data.keys()
+
+    def getAllChannels(self, reload=False):
+        """ジャンル、カテゴリー、チャンネルの一覧を返す
+
+        Args:
+            reload: Trueの場合、取得済みのデータを使わずに取得し直す
+
+        Returns:
+            dict: {Genre: {Category: [Channel, ...]}}。接続エラー時はerrorCodes.CONNECTION_ERROR
+        """
+        locale = self._getLocale()
+        if reload:
+            data = self._fetchData(locale)
+            if data == errorCodes.CONNECTION_ERROR:
+                return errorCodes.CONNECTION_ERROR
+            # ほかの言語のデータも古いため、次に必要になったときに取得し直す
+            self._data = {locale: data}
+        data = self._getData(locale)
+        if data == errorCodes.CONNECTION_ERROR:
+            return errorCodes.CONNECTION_ERROR
+        metadata, channels = data
+
+        order = self._getOrder()
+        english = None
+        if order == constants.CHANNEL_ORDER_ENGLISH:
+            english = self._getData("en")
+            if english == errorCodes.CONNECTION_ERROR:
+                # 並べ替えに使うだけなので、一覧は名前順で表示する
+                self.log.warning("Failed to get English names. Channels are sorted by displayed names.")
+                order = constants.CHANNEL_ORDER_NAME
         categoryKey = channelKey = None
         if order == constants.CHANNEL_ORDER_NAME:
             nameKey = stringCompare.getSortKey("ja-JP" if locale == "ja" else "en-US")
             categoryKey = channelKey = lambda x: nameKey(x.getName())
         elif order == constants.CHANNEL_ORDER_ENGLISH:
-            englishMetadata, englishChannels = metadata, channels
-            if locale != "en":
-                englishMetadata = self.api.getMetadata("en")
-                if englishMetadata == errorCodes.CONNECTION_ERROR:
-                    return errorCodes.CONNECTION_ERROR
-                englishChannels = self.api.getChannels("en")
-                if englishChannels == errorCodes.CONNECTION_ERROR:
-                    return errorCodes.CONNECTION_ERROR
             nameKey = stringCompare.getSortKey("en-US")
-            categoryNames = {i["id"]: i["title"].strip() for i in englishMetadata["metadata"]["categories"]}
-            channelNames = {i["id"]: i["title"].strip() for i in englishChannels["channels"]}
+            categoryNames = {i["id"]: i["title"].strip() for i in english[0]["metadata"]["categories"]}
+            channelNames = {i["id"]: i["title"].strip() for i in english[1]["channels"]}
             # 英語の一覧にないものは、表示中の名前で代用する
             categoryKey = lambda x: nameKey(categoryNames.get(x.getId(), x.getName()))
             channelKey = lambda x: nameKey(channelNames.get(x.getId(), x.getName()))
