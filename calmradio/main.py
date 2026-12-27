@@ -6,6 +6,7 @@ import constants
 import errorCodes
 import globalVars
 import logging
+import stringCompare
 
 
 class Calmradio:
@@ -71,7 +72,26 @@ class Calmradio:
         channels = self.api.getChannels(locale)
         if channels == errorCodes.CONNECTION_ERROR:
             return errorCodes.CONNECTION_ERROR
-        sort = self.config.getboolean("view", "sort", False)
+        order = self.config.getstring("view", "channel_order", constants.CHANNEL_ORDER_NAME, constants.AVAILABLE_CHANNEL_ORDER)
+        categoryKey = channelKey = None
+        if order == constants.CHANNEL_ORDER_NAME:
+            nameKey = stringCompare.getSortKey("ja-JP" if locale == "ja" else "en-US")
+            categoryKey = channelKey = lambda x: nameKey(x.getName())
+        elif order == constants.CHANNEL_ORDER_ENGLISH:
+            englishMetadata, englishChannels = metadata, channels
+            if locale != "en":
+                englishMetadata = self.api.getMetadata("en")
+                if englishMetadata == errorCodes.CONNECTION_ERROR:
+                    return errorCodes.CONNECTION_ERROR
+                englishChannels = self.api.getChannels("en")
+                if englishChannels == errorCodes.CONNECTION_ERROR:
+                    return errorCodes.CONNECTION_ERROR
+            nameKey = stringCompare.getSortKey("en-US")
+            categoryNames = {i["id"]: i["title"].strip() for i in englishMetadata["metadata"]["categories"]}
+            channelNames = {i["id"]: i["title"].strip() for i in englishChannels["channels"]}
+            # 英語の一覧にないものは、表示中の名前で代用する
+            categoryKey = lambda x: nameKey(categoryNames.get(x.getId(), x.getName()))
+            channelKey = lambda x: nameKey(channelNames.get(x.getId(), x.getName()))
         categories = {i["id"]: i for i in metadata["metadata"]["categories"]}
         channels = {i["id"]: Channel(i) for i in channels["channels"]}
         # 「Most Popular Channels」などの特集はジャンル以外のkindなので除外する
@@ -87,13 +107,13 @@ class Calmradio:
                 lst = [channels[i] for i in category["channels"] if i in channels]
                 if not lst:
                     continue
-                if sort:
-                    lst = sorted(lst, key=lambda x: x.getName().lower())
+                if channelKey:
+                    lst = sorted(lst, key=channelKey)
                 categoryDict[Category(category)] = lst
             if not categoryDict:
                 continue
-            if sort:
-                categoryDict = dict(sorted(categoryDict.items(), key=lambda x: x[0].getName().lower()))
+            if categoryKey:
+                categoryDict = dict(sorted(categoryDict.items(), key=lambda x: categoryKey(x[0])))
             ret[Genre(genre)] = categoryDict
         return ret
 
@@ -120,6 +140,9 @@ class Category:
 class Channel:
     def __init__(self, data):
         self._data = data
+
+    def getId(self):
+        return self._data["id"]
 
     def getName(self):
         return self._data["title"].strip()

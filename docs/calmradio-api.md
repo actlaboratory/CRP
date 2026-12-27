@@ -180,6 +180,10 @@ CRPでは使っていない項目には、次のようなものがあります�
 1. `metadata.rows`から`kind`が`genre`のものを取り出し、`position`の順に並べる。
 2. 各ジャンルの`categories`のIDから`metadata.categories`を引き、さらに各カテゴリーの`channels`のIDから`channels`を引く。
 3. チャンネルが0件のカテゴリーと、カテゴリーが0件のジャンルは表示しない。
+4. カテゴリーとチャンネルを、設定（`settings.ini`の`view.channel_order`）に従って並べ替える。
+   - `name`：表示中の名前を、Windowsの照合順（`stringCompare.py`）で並べる。
+   - `english`：英語名のアルファベット順に並べる。表示言語が英語でない場合は、`locale=en`でも`metadata.json`と`channels.json`を取得し、IDで対応付ける。
+   - `site`：APIから取得した順のままにする。
 
 再生するときは、プレミアム会員なら`vip[0].streams[<設定したビットレート>]`を、そうでなければ`free[0].streams["128"]`を使います。曲の情報は、使ったストリームの`recent_tracks`から取得します。
 
