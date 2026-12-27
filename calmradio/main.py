@@ -85,6 +85,14 @@ class Calmradio:
         channels = self.api.getChannels(locale)
         if channels == errorCodes.CONNECTION_ERROR:
             return errorCodes.CONNECTION_ERROR
+        # エラーの内容がJSONで返ることがあるため、必要な項目があるか確かめる
+        try:
+            valid = all(isinstance(i, list) for i in (metadata["metadata"]["rows"], metadata["metadata"]["categories"], channels["channels"]))
+        except (KeyError, TypeError):
+            valid = False
+        if not valid:
+            self.log.error("Unexpected response from API. locale: %s" % locale)
+            return errorCodes.CONNECTION_ERROR
         return metadata, channels
 
     def needsFetch(self):
