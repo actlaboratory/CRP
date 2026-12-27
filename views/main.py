@@ -59,7 +59,7 @@ class MainView(BaseView):
 		horizontalCreator = views.ViewCreator.ViewCreator(self.viewMode, self.creator.GetPanel(), self.creator.GetSizer(), wx.HORIZONTAL, style=wx.ALL | wx.EXPAND, space=20)
 
 		# channels
-		self.tree, tmp = self.creator.treeCtrl(_("チャンネル一覧(&C)"), sizerFlag=wx.EXPAND, proportion=2)
+		self.tree, tmp = self.creator.treeCtrl(_("チャンネル一覧(&C)"), style=wx.TR_FULL_ROW_HIGHLIGHT | wx.TR_NO_BUTTONS | wx.TR_HIDE_ROOT, sizerFlag=wx.EXPAND, proportion=2)
 		self.tree.Bind(wx.EVT_TREE_ITEM_ACTIVATED, self.events.onChannelActivated)
 		self.tree.Bind(wx.EVT_TREE_SEL_CHANGED, self.events.onChannelSelected)
 		self.description, tmp = self.creator.inputbox(_("説明"), style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_PROCESS_ENTER, proportion=1)
@@ -119,14 +119,14 @@ class MainView(BaseView):
 		self.channels = result
 		selectedPath = self._getSelectedPath()
 		self.tree.DeleteAllItems()
-		root = self.tree.AddRoot(_("チャンネル"), data=None)
+		# wx.TreeCtrlにはルートが1つ必要なため追加するが、TR_HIDE_ROOTにより表示されない。非表示のルートを展開、選択しようとするとエラーになる
+		root = self.tree.AddRoot("")
 		for genre, categories in self.channels.items():
 			genreItem = self.tree.AppendItem(root, genre.getName(), data=genre)
 			for category, channels in categories.items():
 				categoryItem = self.tree.AppendItem(genreItem, category.getName(), data=category)
 				for channel in channels:
 					self.tree.AppendItem(categoryItem, channel.getName(), data=channel)
-		self.tree.Expand(root)
 		self._selectPath(root, selectedPath)
 
 	def _getSelectedPath(self):
@@ -142,7 +142,7 @@ class MainView(BaseView):
 		return path
 
 	def _selectPath(self, root, path):
-		"""_getSelectedPathで得た項目を選択する。なくなっている場合は、残っている最も近い親を選択する"""
+		"""_getSelectedPathで得た項目を選択する。なくなっている場合は、残っている最も近い親を選択する。ジャンルも残っていない場合や、pathが空の場合は、最初のジャンルを選択する"""
 		target = root
 		for id in path:
 			item, cookie = self.tree.GetFirstChild(target)
@@ -151,6 +151,12 @@ class MainView(BaseView):
 			if not item.IsOk():
 				break
 			target = item
+		if target == root:
+			target, cookie = self.tree.GetFirstChild(root)
+			if not target.IsOk():
+				# 一覧が空の場合は選択できる項目がないため、説明と再生ボタンだけを無効にする
+				self.events.onChannelSelected(None)
+				return
 		self.tree.SelectItem(target)
 		self.tree.EnsureVisible(target)
 
@@ -434,6 +440,9 @@ class Events(BaseEvents):
 		self.parent.app.player.setVolume(value)
 
 	def onChannelSelected(self, event):
+		# ウィンドウを閉じるときは、ツリーの破棄中にも選択変更のイベントが届く。破棄されたコントロールは操作できないため、何もしない
+		if not self.parent.tree:
+			return
 		item = self.parent.getSelectedChannel()
 		if item is None:
 			self.parent.description.Clear()
