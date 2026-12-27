@@ -3,6 +3,7 @@
 # Copyright (C) 2019 Yukio Nozawa <personal@nyanchangames.com>
 # Copyright (C) 2019-2021 yamahubuki <itiro.ishino@gmail.com>
 
+import ctypes
 import pyperclip
 import wx
 
@@ -75,6 +76,7 @@ class MainView(BaseView):
 		self.menu.EnableMenu("PLAY_STOP", False)
 		horizontalCreator.GetSizer().AddStretchSpacer(1)
 		self.mute = horizontalCreator.button("", self.events.onMuteButton, style=wx.BU_NOTEXT | wx.BU_EXACTFIT | wx.BORDER_NONE, sizerFlag=wx.ALL | wx.ALIGN_CENTER, enableTabFocus=False)
+		self.removeTabStop(self.mute)
 		if globalVars.app.config.getstring("view", "colorMode", "white", ("white", "dark")) == "white":
 			self.setBitmapButton(self.mute, self.hPanel, wx.Bitmap("./resources/volume.dat", wx.BITMAP_TYPE_GIF), _("ミュートをオンにする"))
 		else:
@@ -94,6 +96,14 @@ class MainView(BaseView):
 
 		# 初期値を再生に反映
 		self.events.onVolumeChanged()
+
+	def removeTabStop(self, control):
+		"""ウィンドウスタイルからWS_TABSTOPを外す。Ctrl+Tabによる移動はWindows標準の処理で行われ、enableTabFocusの指定が参照されないため"""
+		GWL_STYLE = -16
+		WS_TABSTOP = 0x00010000
+		user32 = ctypes.windll.user32
+		style = user32.GetWindowLongW(control.GetHandle(), GWL_STYLE)
+		user32.SetWindowLongW(control.GetHandle(), GWL_STYLE, style & ~WS_TABSTOP)
 
 	def setBitmapButton(self, button, backgroundWindow, bitmap, label):
 		if backgroundWindow != None:
